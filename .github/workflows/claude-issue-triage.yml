@@ -1,0 +1,134 @@
+name: Claude Issue Triage
+
+on:
+  issues:
+    types: [opened, edited]
+
+concurrency:
+  group: issue-triage-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  triage:
+    if: github.event.sender.type != 'Bot'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Ensure project labels exist
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          create_label() {
+            gh label create "$1" --color "$2" --description "$3" --force
+          }
+          # Área del código afectada
+          create_label "area:gameplay"  "5319e7" "Reglas de juego: piezas, colisión, rotación, líneas"
+          create_label "area:ui"        "1d76db" "HTML/CSS: layout, textos, paneles, tema visual"
+          create_label "area:rendering" "0e8a16" "Dibujo en canvas: colores, formas, ghost piece"
+          create_label "area:controls"  "fbca04" "Entrada de teclado y manejo de eventos"
+          create_label "area:scoring"   "c2e0c6" "Puntuación, niveles y velocidad de caída"
+          # Prioridad
+          create_label "priority:high"   "b60205" "Bloquea o rompe el juego"
+          create_label "priority:medium" "d93f0b" "Afecta la experiencia pero tiene workaround"
+          create_label "priority:low"    "fef2c0" "Cosmético o de bajo impacto"
+          # Complejidad estimada
+          create_label "complexity:small"  "c5def5" "Cambio acotado a pocas líneas"
+          create_label "complexity:medium" "bfd4f2" "Toca varias funciones o archivos"
+          create_label "complexity:large"  "1d76db" "Requiere rediseñar una parte del juego"
+          # Estado
+          create_label "needs-triage" "ededed" "No se pudo clasificar automáticamente, falta información"
+
+      - name: Run Claude Code triage
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_args: >-
+            --allowedTools "Read,Glob,Grep,Bash(gh issue view:*),Bash(gh issue edit:*),Bash(gh issue comment:*),Bash(gh label list:*),Bash(gh api:*)"
+          prompt: |
+            Eres un triager técnico para el repositorio de un Tetris en JavaScript vanilla
+            (ver CLAUDE.md en la raíz para la arquitectura: game.js contiene toda la lógica,
+            index.html el DOM/canvas, style.css el tema visual).
+
+            Tarea: analizar el issue #${{ github.event.issue.number }} de este repositorio,
+            clasificarlo con labels y publicar un diagnóstico técnico. NO modifiques código
+            ni abras pull requests: esto es solo triage y diagnóstico.
+
+            Pasos:
+
+            1. Lee el issue completo:
+               gh issue view ${{ github.event.issue.number }} --json title,body,labels,comments
+
+            2. Lista los labels disponibles con `gh label list` y usa ÚNICAMENTE labels que
+               ya existan en el repositorio (no inventes ni crees labels nuevos).
+
+            3. Investiga el código real del repo (Read/Glob/Grep) para localizar la causa
+               raíz o el punto de implementación relevante. Puntos de referencia según
+               CLAUDE.md:
+               - `board`, `PIECES`, `COLORS`, `collide`, `tryRotate`, `clearLines`, `loop`,
+                 `spawn`, `ghostY`, `LINE_SCORES`, `dropInterval` están en game.js.
+               - Estructura DOM/canvas en index.html.
+               - Tema visual en style.css.
+               Cita siempre archivo y línea exacta (por ejemplo `game.js:12`).
+
+            4. Clasifica el issue aplicando labels con
+               `gh issue edit ${{ github.event.issue.number }} --add-label "..."`.
+               Aplica exactamente:
+               - un label de tipo (bug, enhancement, documentation o question),
+               - un label de área (area:gameplay, area:ui, area:rendering, area:controls
+                 o area:scoring),
+               - un label de prioridad (priority:high, priority:medium o priority:low),
+               - un label de complejidad (complexity:small, complexity:medium o
+                 complexity:large).
+               Si el issue es demasiado vago para clasificarlo con confianza, aplica
+               `needs-triage` en vez de adivinar, y pide en el comentario la información
+               que falta (pasos de reproducción, navegador, capturas, etc.).
+               Si esta es una re-ejecución por edición del issue y algún label ya aplicado
+               dejó de ser correcto, quítalo con `--remove-label`.
+
+            5. Publica o actualiza EXACTAMENTE un comentario de diagnóstico:
+               - Primero revisa los comentarios existentes (ya los tienes del paso 1) en
+                 busca de uno que contenga el marcador `<!-- claude-triage -->`.
+               - Si no existe, créalo con:
+                 gh issue comment ${{ github.event.issue.number }} --body-file <archivo>
+               - Si ya existe, actualízalo en vez de duplicarlo:
+                 gh api --method PATCH repos/${{ github.repository }}/issues/comments/<id> -f body=@<archivo>
+                 (usa el id del comentario obtenido en el paso 1).
+
+               El comentario debe empezar con la línea `<!-- claude-triage -->` (oculta en
+               el render) y seguir esta estructura en Markdown, en español:
+
+               ## Diagnóstico automático
+
+               **Resumen**
+               (el problema en 1-2 frases)
+
+               **Clasificación**
+               (labels aplicados y una frase de justificación por cada uno)
+
+               **Diagnóstico técnico**
+               (causa raíz con referencias `archivo:línea` concretas)
+
+               **Enfoque de solución propuesto**
+               (qué cambiar y dónde, en prosa o lista; NO escribas el parche ni el código)
+
+               **Criterios de aceptación**
+               (lista verificable de comportamiento esperado tras el fix)
+
+               **Riesgos / efectos colaterales**
+               (acoplamientos a tener en cuenta; por ejemplo, cambiar COLS/ROWS/BLOCK en
+               game.js exige actualizar width/height del `<canvas id="board">` en
+               index.html, como documenta CLAUDE.md)
+
+               ---
+               _Para implementar esta solución, comenta `@claude implementa esta solución`._
+
+            Sé preciso y técnico: este diagnóstico es la especificación que se usará
+            después para escribir el código de la solución, así que evita vaguedades.
