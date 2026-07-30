@@ -245,3 +245,134 @@ kbd {
 #restart-btn:hover {
   background: var(--accent-hover);
 }
+
+/* ---- Récords / Highscores ---- */
+.start-heading {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 6px;
+  color: var(--accent);
+}
+
+.highscore-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  max-width: 100%;
+}
+
+.highscore-title {
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--label-color);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.highscore-table {
+  border-collapse: collapse;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.highscore-table th,
+.highscore-table td {
+  padding: 3px 8px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.highscore-table th {
+  color: var(--label-color);
+  font-weight: 600;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.highscore-table tr.highscore-highlight td {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-radius: 3px;
+}
+
+.highscore-empty {
+  font-size: 12px;
+  color: var(--controls-color);
+}
+
+.alltime-stats {
+  display: flex;
+  gap: 16px;
+  font-size: 11px;
+  color: var(--controls-color);
+}
+
+.alltime-stats strong {
+  color: var(--accent);
+}
+
+.highscore-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+#highscore-rank-msg {
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+#player-name-input {
+  background: var(--kbd-bg);
+  border: 1px solid var(--panel-border);
+  color: var(--text);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 13px;
+  text-align: center;
+  width: 160px;
+}
+
+#save-score-btn {
+  background: var(--accent);
+  color: var(--accent-text);
+  border: none;
+  border-radius: 6px;
+  padding: 8px 20px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: background 0.15s;
+}
+
+#save-score-btn:hover {
+  background: var(--accent-hover);
+}
+
+.secondary-btn {
+  margin-top: 4px;
+  background: transparent;
+  color: var(--controls-color);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  padding: 8px 20px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.secondary-btn:hover {
+  background: var(--kbd-bg);
+  color: var(--text);
+}
+
+.hidden {
+  display: none;
+}
