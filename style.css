@@ -114,6 +114,37 @@ body {
   transform: translateX(22px);
 }
 
+/* ---- Selector de skin ---- */
+.skin-select-label {
+  position: absolute;
+  top: 4px;
+  right: 56px;
+  display: inline-flex;
+  align-items: center;
+}
+
+#skin-select {
+  background: var(--kbd-bg);
+  color: var(--kbd-color);
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+#skin-select:hover {
+  border-color: var(--accent);
+}
+
+#skin-select:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(122, 162, 247, 0.35);
+}
+
 .game-container {
   display: flex;
   gap: 20px;
