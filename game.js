@@ -29,6 +29,7 @@ const PIECES = [
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
 const THEME_STORAGE_KEY = 'tetris-theme';
+const START_LEVEL_STORAGE_KEY = 'tetris-start-level';
 const GRID_COLORS = { dark: '#22222e', light: '#d6d6e4' };
 
 const canvas = document.getElementById('board');
@@ -44,6 +45,15 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeToggle = document.getElementById('theme-toggle');
 
+const pauseMenu = document.getElementById('pause-menu');
+const pauseMainView = document.getElementById('pause-main-view');
+const pauseControlsView = document.getElementById('pause-controls-view');
+const resumeBtn = document.getElementById('resume-btn');
+const restartPauseBtn = document.getElementById('restart-pause-btn');
+const controlsBtn = document.getElementById('controls-btn');
+const backToPauseBtn = document.getElementById('back-to-pause-btn');
+const startLevelSelect = document.getElementById('start-level-select');
+
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let theme = getStoredTheme() === 'light' ? 'light' : 'dark';
 
@@ -52,6 +62,25 @@ function getStoredTheme() {
     return localStorage.getItem(THEME_STORAGE_KEY);
   } catch (e) {
     return null;
+  }
+}
+
+function getStoredStartLevel() {
+  try {
+    const raw = localStorage.getItem(START_LEVEL_STORAGE_KEY);
+    const parsed = parseInt(raw, 10);
+    if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 10) return parsed;
+    return 1;
+  } catch (e) {
+    return 1;
+  }
+}
+
+function setStoredStartLevel(newLevel) {
+  try {
+    localStorage.setItem(START_LEVEL_STORAGE_KEY, String(newLevel));
+  } catch (e) {
+    // localStorage no disponible (ej. modo privado); la preferencia no persiste.
   }
 }
 
@@ -263,17 +292,31 @@ function endGame() {
   overlay.classList.remove('hidden');
 }
 
+function showPauseMainView() {
+  pauseMainView.classList.remove('hidden');
+  pauseControlsView.classList.add('hidden');
+}
+
+function openPauseMenu() {
+  paused = true;
+  cancelAnimationFrame(animId);
+  showPauseMainView();
+  pauseMenu.classList.remove('hidden');
+}
+
+function closePauseMenu() {
+  paused = false;
+  pauseMenu.classList.add('hidden');
+  lastTime = performance.now();
+  loop(lastTime);
+}
+
 function togglePause() {
   if (gameOver) return;
-  paused = !paused;
-  if (!paused) {
-    lastTime = performance.now();
-    loop(lastTime);
+  if (paused) {
+    closePauseMenu();
   } else {
-    cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    openPauseMenu();
   }
 }
 
@@ -302,22 +345,24 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  level = getStoredStartLevel();
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = Math.max(100, 1000 - (level - 1) * 90);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
+  pauseMenu.classList.add('hidden');
+  startLevelSelect.value = String(level);
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
@@ -342,5 +387,27 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+
+resumeBtn.addEventListener('click', () => {
+  if (paused) closePauseMenu();
+});
+
+restartPauseBtn.addEventListener('click', () => {
+  pauseMenu.classList.add('hidden');
+  init();
+});
+
+controlsBtn.addEventListener('click', () => {
+  pauseMainView.classList.add('hidden');
+  pauseControlsView.classList.remove('hidden');
+});
+
+backToPauseBtn.addEventListener('click', showPauseMainView);
+
+startLevelSelect.addEventListener('change', () => {
+  const parsed = parseInt(startLevelSelect.value, 10);
+  const clamped = Number.isInteger(parsed) ? Math.min(10, Math.max(1, parsed)) : 1;
+  setStoredStartLevel(clamped);
+});
 
 init();
